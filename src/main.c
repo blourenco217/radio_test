@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
  */
 
+#include <zephyr/console/console.h>
 #include <zephyr/sys/printk.h>
 #include <zephyr/drivers/clock_control.h>
 #include <zephyr/drivers/clock_control/nrf_clock_control.h>
@@ -167,15 +168,43 @@ static void nrf54hx_radio_trim(void)
 BUILD_ASSERT(false, "No Clock Control driver");
 #endif /* defined(CONFIG_CLOCK_CONTROL_NRF) */
 
+#include "conn_time_sync.h"
+
 int main(void)
 {
-	printk("Starting Radio Test sample\n");
-
 	clock_init();
+	console_init();
 
 #if defined(CONFIG_SOC_SERIES_NRF54HX)
 	nrf54hx_radio_trim();
 #endif
+
+	while (true) {
+		char role;
+
+		printk("Choose device role - type c (central) or p (peripheral): ");
+		role = console_getchar();
+		printk("%c\n", role);
+
+		switch (role) {
+		case 'p':
+		case 'P':
+			printk("Peripheral. Starting proprietary radio transmitter.\n");
+			peripheral_start();
+			return 0;
+		case 'c':
+		case 'C':
+			printk("Central. Starting proprietary radio receiver.\n");
+			central_start();
+			return 0;
+		case '\n':
+		case '\r':
+			break;
+		default:
+			printk("Invalid choice '%c'. Please type 'c' or 'p'\n", role);
+			break;
+		}
+	}
 
 	return 0;
 }
